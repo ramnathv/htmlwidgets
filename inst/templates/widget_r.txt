@@ -1,6 +1,17 @@
-#' <Add Title>
+#' Add Title
 #'
-#' <Add Description>
+#' Add Description
+#'
+#' @param message A message to display in the widget.
+#' @param width Fixed width for widget (in css units). The default is
+#'   \code{NULL}, which results in intelligent automatic sizing based on the
+#'   widget's container.
+#' @param height Fixed height for widget (in css units). The default is
+#'   \code{NULL}, which results in intelligent automatic sizing based on the
+#'   widget's container.
+#' @param elementId Use an explicit element ID for the widget (rather than an
+#'   automatically generated one). Useful if you have other JavaScript that
+#'   needs to explicitly discover and interact with a specific widget instance.
 #'
 #' @import htmlwidgets
 #'
