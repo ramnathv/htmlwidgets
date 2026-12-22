@@ -25,9 +25,65 @@ scaffoldWidget <- function(name, bowerPkg = NULL, edit = interactive()){
     dir.create('inst')
   }
   package = read.dcf('DESCRIPTION')[[1,"Package"]]
+  addWidgetImports()
   addWidgetConstructor(name, package, edit)
   addWidgetYAML(name, bowerPkg, edit)
   addWidgetJS(name, edit)
+}
+
+hasPackageDep <- function(dcf, field, pkg) {
+  if (!field %in% colnames(dcf)) {
+    return(FALSE)
+  }
+  val <- dcf[[1, field]]
+  if (is.na(val) || !nzchar(trimws(val))) {
+    return(FALSE)
+  }
+  pkgs <- trimws(sub("\\s*\\(.*", "", unlist(strsplit(val, ","))))
+  pkg %in% pkgs
+}
+
+addWidgetImports <- function() {
+  dcf <- read.dcf('DESCRIPTION')
+  if (hasPackageDep(dcf, 'Imports', 'htmlwidgets') ||
+      hasPackageDep(dcf, 'Depends', 'htmlwidgets')) {
+    return(invisible())
+  }
+
+  lines <- readLines('DESCRIPTION', warn = FALSE)
+  idx <- grep('^Imports:', lines)
+
+  if (length(idx) == 0) {
+    while (length(lines) > 0 && !nzchar(trimws(lines[length(lines)]))) {
+      lines <- lines[-length(lines)]
+    }
+    lines <- c(lines, 'Imports:', '    htmlwidgets')
+  } else {
+    idx <- idx[1]
+    end <- idx
+    while (end < length(lines) && grepl('^[ \t]+\\S', lines[end + 1])) {
+      end <- end + 1
+    }
+    after_colon <- trimws(sub('^Imports:', '', lines[idx]))
+    if (end == idx && !nzchar(after_colon)) {
+      new_lines <- c('Imports:', '    htmlwidgets')
+      lines <- append(lines[-idx], new_lines, after = idx - 1)
+    } else {
+      indent <- if (end > idx) {
+        sub('^([ \t]+).*', '\\1', lines[end])
+      } else {
+        '    '
+      }
+      lines[end] <- sub('[ \t]+$', '', lines[end])
+      if (!grepl(',$', lines[end])) {
+        lines[end] <- paste0(lines[end], ',')
+      }
+      lines <- append(lines, paste0(indent, 'htmlwidgets'), after = end)
+    }
+  }
+
+  writeLines(lines, 'DESCRIPTION')
+  message('Added htmlwidgets to Imports in DESCRIPTION')
 }
 
 addWidgetConstructor <- function(name, package, edit){
